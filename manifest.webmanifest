@@ -1,0 +1,16 @@
+{
+  "name": "Cricket Super Series",
+  "short_name": "Super Series",
+  "description": "Auction ninety greats and play an ODI, Test or T20 super series with up to 6 friends online, with optional CPU teams.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a110d",
+  "theme_color": "#0f4a2b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
