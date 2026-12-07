@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsnoozed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column of square-cornered terminal panels on warm paper, amber as the only accent. */
+:root{
+  --bg:#fbf1d6;--bg2:#ffe4a8;--panel:#fffaea;--ink:#2b1d05;--mut:#7a6130;--line:#e2c98c;
+  --acc:#a15f00;--fill:#f5a623;--acc2:#0b7d6e;--warn:#c8381a;--rgb:245,166,35;
+  --disp:'VT323',ui-monospace,monospace;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --dw:400;--wm:clamp(3.4rem,17vw,5.4rem);--num:4rem;--h2:2rem;--dls:.04em;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:400 15px/1.55 var(--mono);min-height:100vh;
+  background:radial-gradient(900px 460px at 50% -140px,var(--bg2),transparent 72%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(to bottom,rgba(120,80,0,.04) 0 1px,transparent 1px 3px)}
+.wrap{max-width:640px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:14px}
+.glow{text-shadow:0 0 12px rgba(var(--rgb),.6)}
+.eyebrow{font-size:.74rem;letter-spacing:.2em;text-transform:uppercase;color:var(--acc2)}
+h1{margin:4px 0;font:var(--dw) var(--wm)/1 var(--disp);letter-spacing:var(--dls);color:var(--acc);text-shadow:3px 3px 0 rgba(var(--rgb),.3);text-transform:uppercase}
+.sub{margin:0;color:var(--mut);font-size:.9rem}
+.panel{background:var(--panel);border:1px solid var(--line);padding:20px;box-shadow:4px 4px 0 rgba(var(--rgb),.18)}
+h2,h3{margin:0;font-weight:400}
+h3{font-size:.95rem;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+h3::before{content:"> ";color:var(--acc2)}
+.label{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+
+/* hero */
+.hero{display:flex;align-items:flex-end;gap:24px 32px;flex-wrap:wrap}
+.big{flex:1;min-width:200px}
+.big b{display:block;font:var(--dw) var(--num)/1 var(--disp);color:var(--acc);text-shadow:3px 3px 0 rgba(var(--rgb),.3);letter-spacing:var(--dls)}
+#sBar{display:block;margin-top:10px;font-size:1rem;letter-spacing:0;color:var(--acc);white-space:nowrap;overflow:hidden}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;flex:1;min-width:200px}
+.kv b{display:block;font:500 1.25rem var(--mono);font-variant-numeric:tabular-nums}
+.kv b small{color:var(--mut);font-size:.8rem;font-weight:400}
+
+/* phases */
+.phases{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:20px}
+.ph .seg{height:4px;background:var(--line);overflow:hidden}
+.ph .seg i{display:block;height:100%;width:0;background:var(--fill)}
+.ph .label{display:block;margin-top:8px;font-size:.62rem;letter-spacing:.08em;white-space:nowrap;line-height:1.5}
+.ph .label span{display:block}
+.ph.on .label{color:var(--ink)}
+
+/* day panel */
+.dayhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
+.dayhead h2{font:var(--dw) var(--h2)/1.1 var(--disp);letter-spacing:var(--dls);color:var(--ink);margin-top:4px}
+.nav{display:flex;gap:6px}
+.nav button{background:transparent;border:1px solid var(--line);color:var(--ink);height:36px;min-width:36px;padding:0 12px;font:400 .72rem var(--mono);letter-spacing:.08em;cursor:pointer}
+.nav button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.nav button:disabled{opacity:.3;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.item{border-top:1px dashed var(--line);padding:4px 0 10px}
+.item:first-child{border-top:0}
+.task{display:flex;align-items:center;gap:14px;padding:10px 0 6px;cursor:pointer}
+.task input{position:absolute;opacity:0;pointer-events:none}
+.task.locked{cursor:default}
+.task.locked .box{border-color:var(--line)}
+.task.locked input:checked+.box{border-color:var(--acc)}
+.task .n{font-size:.7rem;color:var(--mut);width:18px}
+.box{width:22px;height:22px;border:2px solid var(--acc);flex:none;display:grid;place-items:center;transition:background .15s}
+.box::after{content:"";width:10px;height:5px;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .12s}
+.task input:checked+.box{background:var(--fill)}
+.task input:checked+.box::after{transform:translateY(-1px) rotate(-45deg) scale(1)}
+.task input:focus-visible+.box{outline:2px solid var(--ink);outline-offset:2px}
+.task .t{flex:1;font-size:1rem}
+.task.done .t{color:var(--mut);text-decoration:line-through}
+.new{font-size:.6rem;letter-spacing:.12em;color:var(--bg);background:var(--acc2);padding:3px 8px;font-style:normal}
+.note{margin:12px 0 0;color:var(--mut);font-size:.74rem;letter-spacing:.03em}
+.tools{display:flex;align-items:center;gap:18px;margin:0 0 0 32px;flex-wrap:wrap}
+.notebtn{background:transparent;border:0;color:var(--mut);font:400 .66rem var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+.notebtn:hover,.notebtn.has{color:var(--acc)}
+.notebox{margin:8px 0 2px 32px}
+.notebox textarea{width:100%;min-height:96px;resize:vertical;background:rgba(var(--rgb),.04);border:1px solid var(--line);color:var(--ink);font:400 .9rem/1.5 var(--mono);padding:10px 12px;border-radius:0}
+.notebox textarea:focus{outline:none;border-color:var(--acc)}
+.wc{margin-top:6px;text-align:right;font-size:.62rem;letter-spacing:.1em;color:var(--mut)}
+.wc.full{color:var(--warn)}
+.tm{display:inline-flex;align-items:center;gap:6px;font-size:.66rem;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+.tm input{width:64px;background:rgba(var(--rgb),.04);border:1px solid var(--line);color:var(--ink);font:400 .85rem var(--mono);padding:5px 8px;text-align:right;border-radius:0;-moz-appearance:textfield}
+.tm input::-webkit-outer-spin-button,.tm input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.tm input:focus{outline:none;border-color:var(--acc)}
+.xh{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;margin-top:10px}
+.xrow input[type=text]{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:400 .95rem var(--mono);padding:7px 0;border-radius:0}
+.xrow input[type=text]:focus{outline:none;border-bottom-color:var(--acc)}
+.xdel{background:transparent;border:1px solid var(--line);color:var(--mut);width:32px;height:32px;cursor:pointer;font-size:1.1rem;line-height:1;padding:0}
+.xdel:hover{color:var(--warn);border-color:var(--warn)}
+#xadd{margin-top:14px}
+
+/* grid */
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.cell{--f:0;position:relative;aspect-ratio:1;border:1px solid var(--line);color:var(--mut);font:400 .62rem var(--mono);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+  background:linear-gradient(to top,rgba(var(--rgb),.5) calc(var(--f)*100%),transparent calc(var(--f)*100%))}
+.cell:hover{border-color:var(--acc)}
+.cell.full{background:var(--fill);border-color:var(--acc);color:var(--ink);font-weight:500}
+.cell.part{color:var(--ink)}
+.cell.miss{border-style:dashed;border-color:var(--warn);color:var(--warn)}
+.cell.future{opacity:.5}
+.cell.sel{outline:1px solid var(--ink);outline-offset:2px;opacity:1}
+.cell.today::before{content:"";position:absolute;inset:-4px;border:1px solid var(--acc);animation:pulse 2.2s ease-out infinite}
+.cell.add::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;background:var(--acc2);box-shadow:0 0 6px var(--acc2)}
+@keyframes pulse{0%{opacity:.9;transform:scale(.96)}100%{opacity:0;transform:scale(1.25)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:.62rem;letter-spacing:.08em;color:var(--mut)}
+.legend i{display:inline-block;width:9px;height:9px;margin-right:6px;border:1px solid var(--line);vertical-align:-1px}
+
+/* time */
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 84px 64px;gap:12px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.trow:first-child{border-top:0}
+.trow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .b{height:5px;background:var(--line);overflow:hidden}
+.trow .b i{display:block;height:100%;background:var(--fill)}
+.trow .v{font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums}
+.trow.ex .nm{color:var(--acc2)}
+
+/* buttons, story, settings */
+.btn{background:transparent;border:1px solid var(--line);color:var(--ink);padding:9px 14px;font:400 .72rem var(--mono);letter-spacing:.08em;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.btn.primary{border-color:var(--acc);color:var(--acc)}
+.btn.danger{color:var(--warn);border-color:var(--warn)}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.story{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}
+.story img{width:min(100%,300px);aspect-ratio:9/16;border:1px solid var(--line);box-shadow:4px 4px 0 rgba(var(--rgb),.25)}
+.story .note{text-align:center;max-width:44ch}
+.edit{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;margin-top:10px}
+.edit .n{font-size:.7rem;color:var(--mut)}
+.edit input[type=text],.start input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:400 .95rem var(--mono);padding:7px 0;border-radius:0}
+.edit input[type=text]:focus,.start input:focus{border-bottom-color:var(--acc);outline:none}
+.edit small{font-size:.62rem;color:var(--mut);letter-spacing:.08em;white-space:nowrap}
+.start{display:flex;align-items:center;gap:14px;margin:22px 0 18px}
+.start input{width:auto;font-size:.85rem}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.infobtn{display:inline-flex;align-items:center;gap:8px;padding:6px 12px}
+.ii{display:inline-grid;place-items:center;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font:500 .7rem var(--mono);line-height:1}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(43,29,5,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
+.dlg{width:100%;max-width:520px;background:var(--panel);border:2px solid var(--acc);box-shadow:6px 6px 0 rgba(var(--rgb),.45);padding:22px;margin:auto 0}
+.dlg h2{font:var(--dw) 2.2rem/1 var(--disp);letter-spacing:var(--dls);color:var(--acc);margin:0 0 4px}
+.dlg h4{margin:20px 0 6px;font:500 .72rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--acc2)}
+.dlg p{margin:0 0 8px;font-size:.92rem}
+.dlg ul{margin:0;padding-left:18px;font-size:.92rem;display:flex;flex-direction:column;gap:6px}
+.dlg .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pdot{position:absolute;left:2px;bottom:2px;width:5px;height:5px;background:var(--acc2)}
+.pbox{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.pbox img{display:block;width:100%;max-height:320px;object-fit:cover;border:1px solid var(--line);margin-top:10px}
+.pbox .row{margin-top:12px}
+#bkBanner{border-color:var(--acc)}
+.dlg .row{margin-top:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="toprow">
+      <div class="eyebrow">&gt; 100-day routine rebuild_</div>
+      <button class="btn infobtn" id="infoBtn" aria-haspopup="dialog"><span class="ii" aria-hidden="true">i</span>ABOUT</button>
+    </div>
+    <h1>Unsnoozed</h1>
+    <p class="sub">Rebuild your routine one task at a time.</p>
+  </header>
+
+  <section class="panel" id="bkBanner" aria-label="Backup reminder" hidden>
+    <p id="bkBannerText" style="margin:0 0 12px"></p>
+    <button class="btn primary" id="bkBannerBtn">EXPORT BACKUP</button>
+    <p class="note" id="bkBannerMsg" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="panel" id="setupPanel" aria-label="Set up your challenge" hidden>
+    <h3>Set up your challenge</h3>
+    <p class="note">Name your 7 daily tasks and choose a start date. You do this once, so pick tasks you can keep up. The first 4 start on day 1; the rest join on day 26, 51 and 76.</p>
+    <div id="edit"></div>
+    <div class="start"><label class="label" for="start">Start date</label><input type="date" id="start"></div>
+    <div class="row">
+      <button class="btn primary" id="startBtn" disabled>START THE CHALLENGE</button>
+      <button class="btn" id="setupImport">RESTORE FROM BACKUP</button>
+      <span class="note" id="setupNote" style="margin:0"></span>
+    </div>
+  </section>
+
+  <section class="panel mp" aria-label="Overview">
+    <div class="hero">
+      <div class="big"><span class="label">Complete</span><b id="sPct">0%</b><span id="sBar" aria-hidden="true"></span></div>
+      <div class="kv">
+        <div><span class="label">Day</span><b id="sDay">–</b></div>
+        <div><span class="label">Streak</span><b id="sStreak">0</b></div>
+        <div><span class="label">Time spent</span><b id="sTime">0m</b></div>
+        <div><span class="label">Tasks done</span><b id="sCount">0</b></div>
+      </div>
+    </div>
+    <div class="phases" id="phases"></div>
+  </section>
+
+  <section class="panel mp" aria-label="Selected day">
+    <div class="dayhead">
+      <div><span class="label" id="dayLabel">Day</span><h2 id="dayTitle">Day 1</h2></div>
+      <div class="nav"><button id="prev" aria-label="Previous day">&lsaquo;</button><button id="today">TODAY</button><button id="next" aria-label="Next day">&rsaquo;</button></div>
+    </div>
+    <div id="tasks"></div>
+    <div id="extras"></div>
+    <div id="photoBox" class="pbox"></div>
+    <p class="note" id="dayNote"></p>
+    <p class="note" id="dayTime" style="margin-top:4px;color:var(--ink)"></p>
+  </section>
+
+  <section class="panel mp" aria-label="All days">
+    <div class="gh"><h3>All days</h3><span class="label">Square = new task</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--fill)"></i>Complete</span>
+      <span><i style="background:linear-gradient(to top,rgba(var(--rgb),.5) 50%,transparent 50%)"></i>Partial</span>
+      <span><i style="border:1px dashed var(--warn)"></i>Missed</span>
+      <span><i></i>Upcoming</span>
+      <span><i style="background:var(--acc2)"></i>Photo</span>
+    </div>
+  </section>
+
+  <section class="panel mp" aria-label="Time spent">
+    <div class="gh"><h3>Time spent</h3><span class="label" id="timeTotal">0m</span></div>
+    <div id="timeRows"></div>
+    <p class="note" id="timeAvg"></p>
+  </section>
+
+  <section class="panel mp" aria-label="Backup">
+    <h3>Backup</h3>
+    <p class="note" id="bkInfo"></p>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="bkExport">EXPORT BACKUP</button><button class="btn" id="bkImport">IMPORT BACKUP</button><button class="btn" id="zipExport">EXPORT PHOTOS (ZIP)</button></div>
+    <p class="note" id="bkMsg"></p>
+  </section>
+
+  <section class="panel mp" aria-label="Share your story">
+    <h3>Your story</h3>
+    <p class="note" id="storyNote"></p>
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="mkStory">CREATE STORY</button></div>
+    <div class="story" id="storyOut" hidden>
+      <img id="storyImg" alt="Your Unsnoozed story card">
+      <div class="row"><button class="btn primary" id="saveStory">SAVE IMAGE</button><button class="btn" id="copyCap">COPY CAPTION</button></div>
+      <p class="note" id="storyHelp"></p>
+    </div>
+  </section>
+
+</div>
+
+<div class="ov" id="aboutOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="top">
+      <div><span class="label">100-day challenge</span><h2 id="aboutTitle">About Unsnoozed</h2></div>
+      <button class="btn" id="aboutClose" aria-label="Close">CLOSE</button>
+    </div>
+    <h4>What it is</h4>
+    <p>Unsnoozed is a 100-day challenge to get you back on track. You pick a small set of daily tasks, check them off every day, and rebuild a routine you can actually keep.</p>
+    <h4>How it works</h4>
+    <ul>
+      <li>You start with 4 daily tasks. Another one joins on day 26, day 51 and day 76, so by day 76 you are keeping 7 habits.</li>
+      <li>Each day, tick off what you did and log the minutes you spent on each task.</li>
+      <li>Add a short note (up to 100 words) on what you did, so you can see your progress in your own words.</li>
+      <li>Add one photo a day, from that day, using your camera or gallery. Photos stay on this device, so export a backup from the Backup panel to keep them safe or to move to another device.</li>
+      <li>Need to do more? Add up to 3 extra tasks a day. They count toward your time but not your streak.</li>
+      <li>You name your 7 tasks and pick a start date once, in the setup step before the challenge begins.</li>
+    </ul>
+    <h4>The goal</h4>
+    <p>The goal is consistency, not perfection. Small tasks done every day, with new ones added slowly, build a routine that lasts. Your streak, completion percentage and total time show your momentum. If you miss a day, open it from the grid and catch up, then keep going.</p>
+    <h4>On day 100</h4>
+    <p>Create a story card with your results and the routine you built, and share it on Instagram.</p>
+    <h4>Start over</h4>
+    <p>This clears everything and takes you back to setup.</p>
+    <div class="row"><button class="btn danger" id="reset">RESET CHALLENGE</button><span class="note" id="resetNote" style="margin:0"></span></div>
+  </div>
+</div>
+<div class="ov" id="impOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <h2 id="impTitle">Restore backup?</h2>
+    <p id="impSum"></p>
+    <div class="row"><button class="btn primary" id="impOk">REPLACE DATA</button><button class="btn" id="impNo">CANCEL</button></div>
+  </div>
+</div>
+<input type="file" accept="image/*" id="photoIn" hidden>
+<input type="file" accept="application/json,.json" id="bkFile" hidden>
+<script>
+(function(){
+  var KEY='hundred-day-tracker-v1';
+  var STARTS=[1,1,1,1,26,51,76];
+  var DEFAULTS=['Task 1','Task 2','Task 3','Task 4','Task 5 (added day 26)','Task 6 (added day 51)','Task 7 (added day 76)'];
+  var $=function(id){return document.getElementById(id)};
+
+  function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+  function pad(n){return String(n).padStart(2,'0')}
+
+  var state={start:iso(new Date()),names:['','','','','','',''],done:{},started:false};
+  try{var raw=localStorage.getItem(KEY);if(raw){var s=JSON.parse(raw);if(s&&s.start&&s.names&&s.done)state=s}}catch(e){}
+  if(!state.notes)state.notes={};
+  if(!state.time)state.time={};
+  if(!state.extras)state.extras={};
+  if(typeof state.started!=='boolean')state.started=Object.keys(state.done).length>0||Object.keys(state.time).length>0;
+  if(!state.started){state.start=iso(new Date());state.names=state.names.map(function(n,i){return n===DEFAULTS[i]?'':n})}
+  var EX=['Morning walk','Read 20 pages','Plan the day','Drink 2L water','Stretch for 10 minutes','Journal before bed','No phone after 10pm'];
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+
+  var MAXW=100,openT={};
+  function words(s){return (s||'').trim()?s.trim().split(/\s+/).length:0}
+  function getNote(day,t){return (state.notes[day]&&state.notes[day][t])||''}
+  function setWc(t){var w=words(getNote(sel,t)),el=$('wc'+t);if(!el)return;el.textContent=w+' / '+MAXW+' words';el.className='wc'+(w>=MAXW?' full':'')}
+  function getMin(day,t){return (state.time[day]&&state.time[day][t])||0}
+  function setMin(day,t,val){
+    var v=Math.max(0,Math.min(1440,parseInt(val,10)||0));
+    if(!state.time[day])state.time[day]={};
+    state.time[day][t]=v;save();
+  }
+  function extrasOf(day){return state.extras[day]||[]}
+  function dayMinutes(day){
+    var m=0,n=4+Math.floor((day-1)/25);
+    for(var t=0;t<n;t++)m+=getMin(day,t);
+    extrasOf(day).forEach(function(x){m+=x.m||0});
+    return m;
+  }
+  function totalMinutes(){var m=0;for(var d=1;d<=100;d++)m+=dayMinutes(d);return m}
+  function fmt(m){m=Math.round(m);if(m<60)return m+'m';var h=Math.floor(m/60),r=m%60;return r?h+'h '+r+'m':h+'h'}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+  function count(day){return 4+Math.floor((day-1)/25)}
+  function doneSet(day){return state.done[day]||[]}
+  function doneCount(day){return doneSet(day).filter(function(i){return i<count(day)}).length}
+  function curDay(){return Math.floor((parse(iso(new Date()))-parse(state.start))/86400000)+1}
+  function clamp(n){return Math.max(1,Math.min(100,n))}
+  var sel=clamp(curDay());
+
+  function render(){
+    var cd=curDay();
+    $('sDay').innerHTML=cd<1?'<small>soon</small>':(cd>100?'100<small>/100</small>':pad(cd)+'<small>/100</small>');
+
+    var d=Math.min(clamp(cd),100),streak=0;
+    if(cd>=1){ if(doneCount(d)<count(d)) d--; for(;d>=1;d--){if(doneCount(d)===count(d))streak++;else break} }
+    $('sStreak').innerHTML=streak+'<small> d</small>';
+
+    var total=0,done=0;
+    for(var i=1;i<=100;i++){total+=count(i);done+=doneCount(i)}
+    var pct=Math.round(done/total*100);
+    $('sPct').textContent=pct+'%';
+    $('sCount').innerHTML=done+'<small>/'+total+'</small>';
+    var BL=24,fl=Math.round(BL*done/total);
+    $('sBar').textContent='█'.repeat(fl)+'░'.repeat(BL-fl);
+
+    var ph='';
+    for(var p=0;p<4;p++){
+      var s0=p*25+1,fill=cd<s0?0:Math.min(1,(cd-s0+1)/25),on=cd>=s0&&cd<s0+25;
+      ph+='<div class="ph'+(on?' on':'')+'"><div class="seg"><i style="width:'+(fill*100)+'%"></i></div><span class="label">D'+s0+'&ndash;'+(s0+24)+'<span>'+(4+p)+' tasks</span></span></div>';
+    }
+    $('phases').innerHTML=ph;
+
+    var n=count(sel),dd=parse(state.start);dd.setDate(dd.getDate()+sel-1);
+    $('dayLabel').textContent=dd.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+    $('dayTitle').textContent='Day '+sel;
+    var h='';
+    for(var t=0;t<n;t++){
+      var on2=doneSet(sel).indexOf(t)>-1,isNew=STARTS[t]===sel&&sel>1;
+      var wc=words(getNote(sel,t)),open=!!openT[t],lock=cd>=1&&sel<cd;
+      h+='<div class="item"><label class="task'+(on2?' done':'')+(lock?' locked':'')+'"><span class="n">'+pad(t+1)+'</span><input type="checkbox" data-t="'+t+'"'+(on2?' checked':'')+(lock?' disabled':'')+'><i class="box"></i><span class="t"></span>'+(isNew?'<em class="new">NEW</em>':'')+'</label>'
+        +'<div class="tools"><label class="tm"><input type="number" inputmode="numeric" min="0" max="1440" step="5" id="tm'+t+'" data-tm="'+t+'" placeholder="0" aria-label="Minutes spent on task '+(t+1)+'"'+(getMin(sel,t)?' value="'+getMin(sel,t)+'"':'')+'><span>min</span></label>'
+        +'<button class="notebtn'+(wc?' has':'')+'" data-nt="'+t+'" aria-expanded="'+open+'">'+(open?'Hide note':(wc?'Note &middot; '+wc+' words':'+ What did you do?'))+'</button></div>'
+        +(open?'<div class="notebox"><textarea id="note'+t+'" data-note="'+t+'" aria-label="What you did for task '+(t+1)+'" placeholder="Describe what you did (up to 100 words)"></textarea><div class="wc" id="wc'+t+'"></div></div>':'')
+        +'</div>';
+    }
+    $('tasks').innerHTML=h;
+    var spans=$('tasks').querySelectorAll('.t');
+    for(var k=0;k<spans.length;k++)spans[k].textContent=state.names[k]||DEFAULTS[k];
+    for(var q=0;q<n;q++){var ta=$('note'+q);if(ta){ta.value=getNote(sel,q);setWc(q)}}
+    var nextAdd=[26,51,76].filter(function(x){return x>sel})[0];
+    $('dayNote').textContent=doneCount(sel)+'/'+n+' done'+(nextAdd?'  ·  next task on day '+nextAdd:'  ·  all 7 tasks active')+(cd>=1&&sel<cd?'  ·  day passed, checkmarks locked':'');
+    $('prev').disabled=sel<=1;$('next').disabled=sel>=100;
+
+    var g='';
+    for(var day=1;day<=100;day++){
+      var c=count(day),dc=doneCount(day),cls='cell';
+      if(dc===c)cls+=' full';else if(dc>0)cls+=' part';
+      if(cd>=1&&day<cd&&dc<c)cls+=' miss';
+      if(cd<1||day>cd)cls+=' future';
+      if(day===cd)cls+=' today';
+      if(day===sel)cls+=' sel';
+      if(day===26||day===51||day===76)cls+=' add';
+      g+='<button class="'+cls+'" style="--f:'+(dc/c)+'" data-d="'+day+'" aria-label="Day '+day+', '+dc+' of '+c+' done'+(photos[day]?', photo added':'')+'">'+(photos[day]?'<i class="pdot"></i>':'')+day+'</button>';
+    }
+    $('grid').innerHTML=g;
+    renderExtras();renderPhoto();updateTotals();updateBackup();updateStory();
+  }
+
+  function renderEdit(){
+    var h='';
+    for(var i=0;i<7;i++){
+      h+='<div class="edit"><span class="n">'+pad(i+1)+'</span><input type="text" id="name'+i+'" data-n="'+i+'" maxlength="60" placeholder="e.g. '+EX[i]+'" aria-label="Task '+(i+1)+' name"><small>FROM DAY '+STARTS[i]+'</small></div>';
+    }
+    $('edit').innerHTML=h;
+    for(var k=0;k<7;k++)$('name'+k).value=state.names[k]||'';
+    $('start').min=iso(new Date());
+    $('start').value=state.start;
+  }
+
+  $('tasks').addEventListener('change',function(e){
+    if(e.target.type!=='checkbox')return;
+    if(curDay()>=1&&sel<curDay()){render();return}
+    var t=+e.target.getAttribute('data-t');
+    var arr=doneSet(sel).slice(),ix=arr.indexOf(t);
+    if(e.target.checked&&ix<0)arr.push(t);
+    if(!e.target.checked&&ix>-1)arr.splice(ix,1);
+    state.done[sel]=arr;save();render();
+  });
+  $('tasks').addEventListener('click',function(e){
+    var b=e.target.closest('[data-nt]');if(!b)return;
+    var t=+b.getAttribute('data-nt');openT[t]=!openT[t];render();
+    if(openT[t]){var ta=$('note'+t);if(ta)ta.focus()}
+  });
+  $('tasks').addEventListener('input',function(e){
+    var tm=e.target.getAttribute('data-tm');
+    if(tm!==null){setMin(sel,+tm,e.target.value);updateTotals();return}
+    var t=e.target.getAttribute('data-note');if(t===null)return;
+    var v=e.target.value,parts=v.match(/\S+\s*/g)||[];
+    if(parts.length>MAXW){v=parts.slice(0,MAXW).join('').replace(/\s+$/,'');e.target.value=v}
+    if(!state.notes[sel])state.notes[sel]={};
+    state.notes[sel][+t]=v;save();setWc(+t);
+    var btn=$('tasks').querySelector('[data-nt="'+t+'"]');if(btn)btn.classList.toggle('has',words(v)>0);
+  });
+  function go(d){sel=d;openT={};render()}
+  $('grid').addEventListener('click',function(e){
+    var b=e.target.closest('[data-d]');if(b)go(+b.getAttribute('data-d'))
+  });
+  $('prev').onclick=function(){go(clamp(sel-1))};
+  $('next').onclick=function(){go(clamp(sel+1))};
+  $('today').onclick=function(){go(clamp(curDay()))};
+  $('edit').addEventListener('input',function(e){
+    var i=e.target.getAttribute('data-n');if(i===null)return;
+    state.names[+i]=e.target.value;save();
+    var spans=$('tasks').querySelectorAll('.t');if(spans[+i])spans[+i].textContent=e.target.value||DEFAULTS[+i];
+    updateTotals();
+  });
+  function checkSetup(){
+    var filled=0;for(var i=0;i<7;i++){if((state.names[i]||'').trim())filled++}
+    var ok=filled===7&&!!$('start').value;
+    $('startBtn').disabled=!ok;
+    $('setupNote').textContent=ok?'':filled+'/7 tasks named';
+  }
+  function applyView(){
+    $('setupPanel').hidden=state.started;
+    var mp=document.querySelectorAll('.mp');
+    for(var i=0;i<mp.length;i++)mp[i].hidden=!state.started;
+  }
+  $('edit').addEventListener('input',checkSetup);
+  $('start').addEventListener('change',function(e){
+    if(e.target.value){state.start=e.target.value;save()}
+    checkSetup();
+  });
+  $('startBtn').onclick=function(){
+    if($('startBtn').disabled)return;
+    state.names=state.names.map(function(n){return (n||'').trim()});
+    state.start=$('start').value;state.started=true;save();
+    sel=clamp(curDay());openT={};applyView();render();
+    try{window.scrollTo(0,0)}catch(e){}
+  };
+  var armed=false,timer;
+  $('reset').onclick=function(){
+    if(!armed){armed=true;$('reset').textContent='TAP AGAIN TO CONFIRM';$('resetNote').textContent='Clears all progress.';
+      timer=setTimeout(function(){armed=false;$('reset').textContent='RESET CHALLENGE';$('resetNote').textContent=''},4000);return}
+    clearTimeout(timer);armed=false;
+    state.done={};state.notes={};state.time={};state.extras={};state.names=['','','','','','',''];state.started=false;state.start=iso(new Date());openT={};photos={};idbClear();state.lastBackup=null;state.bk=0;save();
+    $('reset').textContent='RESET CHALLENGE';$('resetNote').textContent='';
+    closeAbout();renderEdit();applyView();checkSetup();render();
+  };
+
+  /* ---------- Extra tasks and time totals ---------- */
+  function renderExtras(){
+    var list=extrasOf(sel);
+    var h='<div class="xh"><span class="label">Extra tasks &middot; outside your routine</span><span class="label">'+list.length+'/3</span></div>';
+    list.forEach(function(x,i){
+      h+='<div class="xrow"><input type="text" id="xn'+i+'" data-xn="'+i+'" maxlength="60" placeholder="Extra task" aria-label="Extra task '+(i+1)+' name">'
+        +'<label class="tm"><input type="number" inputmode="numeric" min="0" max="1440" step="5" id="xm'+i+'" data-xm="'+i+'" placeholder="0" aria-label="Minutes for extra task '+(i+1)+'"><span>min</span></label>'
+        +'<button class="xdel" data-xr="'+i+'" aria-label="Remove extra task '+(i+1)+'">&times;</button></div>';
+    });
+    h+='<button class="btn" id="xadd"'+(list.length>=3?' disabled':'')+'>+ ADD EXTRA TASK</button>';
+    $('extras').innerHTML=h;
+    list.forEach(function(x,i){$('xn'+i).value=x.n||'';if(x.m)$('xm'+i).value=x.m});
+  }
+  $('extras').addEventListener('input',function(e){
+    var i=e.target.getAttribute('data-xn'),j=e.target.getAttribute('data-xm'),list=state.extras[sel];
+    if(!list)return;
+    if(i!==null&&list[+i]){list[+i].n=e.target.value;save()}
+    if(j!==null&&list[+j]){list[+j].m=Math.max(0,Math.min(1440,parseInt(e.target.value,10)||0));save();updateTotals()}
+  });
+  $('extras').addEventListener('click',function(e){
+    var add=e.target.closest('#xadd'),del=e.target.closest('[data-xr]');
+    if(add){
+      var list=state.extras[sel]||(state.extras[sel]=[]);
+      if(list.length>=3)return;
+      list.push({n:'',m:0});save();renderExtras();updateTotals();
+      var ni=$('xn'+(list.length-1));if(ni)ni.focus();
+    }else if(del){
+      state.extras[sel].splice(+del.getAttribute('data-xr'),1);save();renderExtras();updateTotals();
+    }
+  });
+  function updateTotals(){
+    var total=totalMinutes(),t,d,rows=[],max=1,logged=0;
+    $('sTime').textContent=fmt(total);
+    $('dayTime').textContent='Time today · '+fmt(dayMinutes(sel));
+    for(t=0;t<7;t++){
+      var s=0;for(d=1;d<=100;d++){if(t<count(d))s+=getMin(d,t)}
+      rows.push({n:state.names[t]||DEFAULTS[t],m:s});
+    }
+    var ex=0;for(d=1;d<=100;d++){extrasOf(d).forEach(function(x){ex+=x.m||0});if(dayMinutes(d)>0)logged++}
+    rows.push({n:'Extra tasks',m:ex,x:1});
+    rows.forEach(function(r){if(r.m>max)max=r.m});
+    var h='';
+    rows.forEach(function(r){
+      h+='<div class="trow'+(r.x?' ex':'')+'"><span class="nm">'+esc(r.n)+'</span><span class="b"><i style="width:'+(r.m/max*100)+'%"></i></span><span class="v">'+fmt(r.m)+'</span></div>';
+    });
+    $('timeRows').innerHTML=h;
+    $('timeTotal').textContent=fmt(total)+' total';
+    $('timeAvg').textContent=logged?('Logged on '+logged+' day'+(logged>1?'s':'')+' · average '+fmt(total/logged)+' per logged day'):'Enter minutes under each task to see your totals here.';
+  }
+
+  /* ---------- Photos (kept in this browser) ---------- */
+  var photos={},idb=null,idbState=0;
+  function idbDo(mode,fn){return new Promise(function(res){
+    if(!idb){res(null);return}
+    try{var tx=idb.transaction('photos',mode),st=tx.objectStore('photos');fn(st);
+      tx.oncomplete=function(){res(true)};tx.onerror=function(){res(null)};tx.onabort=function(){res(null)};
+    }catch(e){res(null)}
+  })}
+  function idbLoad(){return new Promise(function(res){
+    var out={};if(!idb){res(out);return}
+    try{var rq=idb.transaction('photos','readonly').objectStore('photos').openCursor();
+      rq.onsuccess=function(){var c=rq.result;if(c){out[c.key]=c.value;c.continue()}else res(out)};
+      rq.onerror=function(){res(out)};
+    }catch(e){res(out)}
+  })}
+  function idbPut(day,val){return idbDo('readwrite',function(st){st.put(val,day)})}
+  function idbDel(day){return idbDo('readwrite',function(st){st.delete(day)})}
+  function idbClear(){return idbDo('readwrite',function(st){st.clear()})}
+  try{
+    var oq=indexedDB.open('unsnoozed',1);
+    oq.onupgradeneeded=function(){oq.result.createObjectStore('photos')};
+    oq.onsuccess=function(){idb=oq.result;idbState=1;idbLoad().then(function(m){for(var k in m){if(!photos[k])photos[k]=m[k]}render()})};
+    oq.onerror=function(){idbState=2;render()};
+  }catch(e){idbState=2}
+
+  function shrink(file){return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var m=1080,sc=Math.min(1,m/Math.max(im.width,im.height)),w=Math.round(im.width*sc),h=Math.round(im.height*sc),c=document.createElement('canvas');
+      c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.82));
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);rej(new Error('image'))};
+    im.src=url;
+  })}
+  function renderPhoto(){
+    var cd=curDay(),has=photos[sel],future=cd<1||sel>cd;
+    var h='<span class="label">Photo of the day</span>';
+    if(has)h+='<img alt="Your photo for day '+sel+'" id="photoImg">';
+    if(future){h+='<p class="note" style="margin-top:8px">You can add this photo on the day itself.</p>'}
+    else{
+      h+='<div class="row"><button class="btn" id="photoBtn">'+(has?'REPLACE PHOTO':'+ ADD PHOTO')+'</button>'+(has?'<button class="btn" id="photoDel">REMOVE</button>':'')+'</div>';
+      if(idbState===2)h+='<p class="note">Photos cannot be saved in this browser. Export a backup before you close the page.</p>';
+    }
+    $('photoBox').innerHTML=h;
+    if(has)$('photoImg').src=has;
+  }
+  $('photoBox').addEventListener('click',function(e){
+    if(e.target.closest('#photoBtn')){$('photoIn').click();return}
+    if(e.target.closest('#photoDel')){delete photos[sel];idbDel(sel);render()}
+  });
+  $('photoIn').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0],d=sel;if(!f)return;
+    shrink(f).then(function(data){photos[d]=data;idbPut(d,data);render()},function(){$('dayNote').textContent='That file could not be read as an image.'});
+    e.target.value='';
+  });
+
+  /* ---------- Backup, restore and photo zip ---------- */
+  function setMsg(t){$('bkMsg').textContent=t;$('bkBannerMsg').textContent=t}
+  function photoStats(){var n=0,b=0;for(var k in photos){n++;b+=photos[k].length*0.75}return {n:n,mb:b/1048576}}
+  function updateBackup(){
+    var ps=photoStats(),cd=curDay(),bk=state.bk||0;
+    $('bkInfo').textContent='Photos: '+ps.n+' ('+ps.mb.toFixed(1)+' MB). Last backup: '+(state.lastBackup||'never')+'.';
+    var need=state.started&&((cd>=100&&bk<100)||(cd>=50&&bk<50));
+    $('bkBanner').hidden=!need;
+    if(need)$('bkBannerText').textContent=cd>=100?'You finished the challenge. Export a backup now so your photos and progress are safe.':'You are halfway there. Export a backup so your photos and progress are safe.';
+  }
+  function buildBackup(){
+    var days={};
+    for(var d=1;d<=100;d++){
+      var done=doneSet(d),mins={},notes={},t,any=done.length>0||!!photos[d]||extrasOf(d).length>0;
+      for(t=0;t<7;t++){if(getMin(d,t)){mins[t]=getMin(d,t);any=true}if(getNote(d,t)){notes[t]=getNote(d,t);any=true}}
+      if(!any)continue;
+      var o={done:done.slice(),minutes:mins,notes:notes,extras:extrasOf(d).map(function(x){return {name:x.n||'',minutes:x.m||0}})};
+      if(photos[d])o.photo=photos[d];
+      days[d]=o;
+    }
+    return {app:'Unsnoozed',format:1,exportedAt:new Date().toISOString(),
+      challenge:{started:state.started,startDate:state.start,tasks:state.names.map(function(n,i){return {name:n||DEFAULTS[i],fromDay:STARTS[i]}})},days:days};
+  }
+  async function saveFile(name,blob){
+    if(dl){await dl.save({filename:name,data:blob});return 'saved'}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);return 'link';
+  }
+  function saveFail(e){setMsg((e&&e.code==='declined')?'Cancelled.':'Could not save the file here. Open Unsnoozed in your browser and try again.')}
+  async function doExport(){
+    setMsg('Preparing backup...');
+    try{
+      var blob=new Blob([JSON.stringify(buildBackup())],{type:'application/json'});
+      var r=await saveFile('unsnoozed-backup-'+iso(new Date())+'.json',blob),cd=curDay();
+      state.lastBackup=iso(new Date());state.bk=Math.max(state.bk||0,cd>=100?100:(cd>=50?50:0));save();updateBackup();
+      setMsg(r==='saved'?'Backup saved ('+(blob.size/1048576).toFixed(1)+' MB).':'Download started. If no file appears, open Unsnoozed in your browser and try again.');
+    }catch(e){saveFail(e)}
+  }
+  var CRCT=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+  function u16(n){return [n&255,(n>>>8)&255]}
+  function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+  function zip(files){
+    var enc=new TextEncoder(),now=new Date(),tm=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),dt=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+    var parts=[],cd=[],off=0;
+    files.forEach(function(f){
+      var nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+      var lh=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0].concat(u16(tm),u16(dt),u32(crc),u32(sz),u32(sz),u16(nm.length),[0,0]));
+      parts.push(lh,nm,f.data);
+      cd.push(new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0].concat(u16(tm),u16(dt),u32(crc),u32(sz),u32(sz),u16(nm.length),[0,0],[0,0],[0,0],[0,0],[0,0,0,0],u32(off))),nm);
+      off+=lh.length+nm.length+sz;
+    });
+    var cs=0;cd.forEach(function(p){cs+=p.length});
+    var end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0].concat(u16(files.length),u16(files.length),u32(cs),u32(off),[0,0]));
+    return new Blob(parts.concat(cd,[end]),{type:'application/zip'});
+  }
+  async function doZip(){
+    var ds=Object.keys(photos).map(Number).sort(function(a,b){return a-b});
+    if(!ds.length){setMsg('No photos to export yet.');return}
+    setMsg('Preparing zip...');
+    try{
+      var files=ds.map(function(d){
+        var b=atob(photos[d].split(',')[1]),u=new Uint8Array(b.length);
+        for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+        return {name:'day-'+String(d).padStart(3,'0')+'.jpg',data:u};
+      });
+      var blob=zip(files),r=await saveFile('unsnoozed-photos.zip',blob);
+      setMsg(r==='saved'?'Saved '+ds.length+' photos ('+(blob.size/1048576).toFixed(1)+' MB).':'Download started. If no file appears, open Unsnoozed in your browser and try again.');
+    }catch(e){saveFail(e)}
+  }
+  function checkBackup(o){
+    if(!o||typeof o!=='object'||o.app!=='Unsnoozed')return 'This is not an Unsnoozed backup file.';
+    if(o.format!==1)return 'This backup was made by a different version of the app.';
+    var c=o.challenge;
+    if(!c||!Array.isArray(c.tasks)||c.tasks.length!==7||!/^\d{4}-\d{2}-\d{2}$/.test(c.startDate||''))return 'The backup is missing its challenge details.';
+    if(!o.days||typeof o.days!=='object')return 'The backup has no day data.';
+    return '';
+  }
+  var pending=null;
+  function openImp(title,text,can){
+    $('impTitle').textContent=title;$('impSum').textContent=text;$('impOk').hidden=!can;$('impOv').hidden=false;
+    (can?$('impOk'):$('impNo')).focus();
+  }
+  function closeImp(){$('impOv').hidden=true;pending=null}
+  function pickBackup(){$('bkFile').value='';$('bkFile').click()}
+  $('bkImport').onclick=pickBackup;$('setupImport').onclick=pickBackup;
+  $('bkFile').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      var o;try{o=JSON.parse(fr.result)}catch(x){openImp('Cannot restore','That file is not a valid backup.',false);return}
+      var err=checkBackup(o);if(err){openImp('Cannot restore',err,false);return}
+      var nd=Object.keys(o.days).length,np=0;for(var k in o.days){if(o.days[k]&&o.days[k].photo)np++}
+      pending=o;
+      openImp('Restore backup?','Backup from '+String(o.exportedAt||'').slice(0,10)+': '+nd+' days with data and '+np+' photos.'+(state.started?' This replaces everything currently on this device.':''),true);
+    };
+    fr.onerror=function(){openImp('Cannot restore','The file could not be read.',false)};
+    fr.readAsText(f);
+  });
+  async function applyBackup(o){
+    var cl=function(v){return Math.max(0,Math.min(1440,parseInt(v,10)||0))};
+    var ns={start:o.challenge.startDate,names:o.challenge.tasks.map(function(t){return String((t&&t.name)||'').slice(0,60)}),done:{},notes:{},time:{},extras:{},started:o.challenge.started!==false};
+    var np={},nd=0;
+    Object.keys(o.days).forEach(function(k){
+      var d=+k;if(!(d>=1&&d<=100))return;
+      var v=o.days[k]||{};nd++;
+      if(Array.isArray(v.done))ns.done[d]=v.done.filter(function(i){return Number.isInteger(i)&&i>=0&&i<7});
+      if(v.minutes&&typeof v.minutes==='object'){ns.time[d]={};Object.keys(v.minutes).forEach(function(t){if(+t>=0&&+t<7)ns.time[d][+t]=cl(v.minutes[t])})}
+      if(v.notes&&typeof v.notes==='object'){ns.notes[d]={};Object.keys(v.notes).forEach(function(t){if(+t>=0&&+t<7){var m=String(v.notes[t]).match(/\S+\s*/g)||[];ns.notes[d][+t]=m.slice(0,MAXW).join('').trim()}})}
+      if(Array.isArray(v.extras))ns.extras[d]=v.extras.slice(0,3).map(function(x){return {n:String((x&&x.name)||'').slice(0,60),m:cl(x&&x.minutes)}});
+      if(typeof v.photo==='string'&&v.photo.indexOf('data:image/jpeg;base64,')===0)np[d]=v.photo;
+    });
+    state=ns;
+    var cd=curDay();
+    state.lastBackup=String(o.exportedAt||'').slice(0,10)||null;state.bk=cd>=100?100:(cd>=50?50:0);
+    await idbClear();photos=np;
+    var ks=Object.keys(np);for(var i=0;i<ks.length;i++)await idbPut(+ks[i],np[ks[i]]);
+    save();sel=clamp(curDay());openT={};
+    renderEdit();applyView();checkSetup();render();closeImp();
+    setMsg('Restored '+nd+' days and '+ks.length+' photos.');
+  }
+  $('impOk').onclick=function(){if(pending)applyBackup(pending)};
+  $('impNo').onclick=closeImp;
+  $('impOv').addEventListener('click',function(e){if(e.target===$('impOv'))closeImp()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('impOv').hidden)closeImp()});
+  $('bkExport').onclick=doExport;$('bkBannerBtn').onclick=doExport;$('zipExport').onclick=doZip;
+
+  /* ---------- Story card ---------- */
+  var dl=null,lastBlob=null,lastCaption='';
+  try{if(window.claude&&claude.use)claude.use('downloads').then(function(d){dl=d;updateStory()},function(){})}catch(e){}
+
+  function summary(){
+    var full=0,best=0,run=0,tot=0,got=0,perTask=[];
+    for(var d=1;d<=100;d++){
+      var c=count(d),k=doneCount(d);tot+=c;got+=k;
+      if(k===c){full++;run++;if(run>best)best=run}else run=0;
+    }
+    for(var t=0;t<7;t++){
+      var act=100-STARTS[t]+1,n=0;
+      for(var d2=STARTS[t];d2<=100;d2++){if(doneSet(d2).indexOf(t)>-1)n++}
+      perTask.push({name:state.names[t]||DEFAULTS[t],pct:Math.round(n/act*100)});
+    }
+    return {full:full,best:best,tot:tot,got:got,pct:Math.round(got/tot*100),perTask:perTask,min:totalMinutes()};
+  }
+
+  function updateStory(){
+    var cd=curDay(),finished=cd>=100;
+    $('mkStory').textContent=finished?'CREATE STORY':'PREVIEW STORY';
+    $('storyNote').textContent=finished
+      ?'You made it. Create an image sized for Instagram Stories with your results and the routine you built.'
+      :'Unlocks on day 100'+(cd>=1?' ('+(100-cd)+' days to go)':'')+'. You can preview it now with your progress so far.';
+    $('saveStory').hidden=!dl;
+  }
+
+  function sp(x,v){if('letterSpacing' in x)x.letterSpacing=v}
+  function F(w,s,f){return w+' '+s+'px '+f}
+  function trunc(x,s,w){
+    if(x.measureText(s).width<=w)return s;
+    while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);
+    return s.trim()+'…';
+  }
+  function theme(){
+    var cs=getComputedStyle(document.documentElement),g=function(n){return cs.getPropertyValue(n).trim()};
+    return {bg:g('--bg'),bg2:g('--bg2'),ink:g('--ink'),mut:g('--mut'),line:g('--line'),acc:g('--acc'),fill:g('--fill'),acc2:g('--acc2'),rgb:g('--rgb'),disp:g('--disp'),mono:g('--mono'),dw:g('--dw')||'400'};
+  }
+
+  function loadImg(src){return new Promise(function(res){var im=new Image();im.onload=function(){res(im)};im.onerror=function(){res(null)};im.src=src})}
+  function pickPhotoDays(){
+    var ds=Object.keys(photos).map(Number).sort(function(a,b){return a-b}),n=ds.length;
+    if(n<=12)return ds;
+    var out=[];for(var i=0;i<12;i++)out.push(ds[Math.round(i*(n-1)/11)]);
+    return out;
+  }
+
+  async function drawStory(){
+    var T=theme(),dfam=T.disp.split(',')[0].trim(),mfam=T.mono.split(',')[0].trim();
+    try{await Promise.all([document.fonts.load(F(T.dw,100,dfam)),document.fonts.load(F(400,28,mfam))])}catch(e){}
+    var S=summary(),W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;
+    var x=c.getContext('2d'),i,pdays=pickPhotoDays(),imgs=[];
+    for(i=0;i<pdays.length;i++)imgs.push(await loadImg(photos[pdays[i]]));
+    var hasPh=pdays.length>0;
+    x.fillStyle=T.bg;x.fillRect(0,0,W,H);
+    var rg=x.createRadialGradient(W/2,0,0,W/2,0,1200);rg.addColorStop(0,T.bg2);rg.addColorStop(1,T.bg2+'00');
+    x.fillStyle=rg;x.fillRect(0,0,W,H);
+    x.strokeStyle=T.line;x.globalAlpha=.55;x.lineWidth=2;
+    for(i=0;i<=W;i+=72){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke()}
+    for(i=0;i<=H;i+=72){x.beginPath();x.moveTo(0,i);x.lineTo(W,i);x.stroke()}
+    x.globalAlpha=1;x.fillStyle='rgba(120,80,0,.035)';
+    for(i=0;i<H;i+=4)x.fillRect(0,i,W,1);
+    x.textAlign='center';x.textBaseline='alphabetic';
+
+    x.fillStyle=T.acc2;x.font=F(400,28,T.mono);sp(x,'6px');
+    x.fillText('> 100-DAY ROUTINE REBUILD_',W/2,290);
+    sp(x,'0px');
+    var wm='UNSNOOZED',ws=hasPh?150:260;
+    do{x.font=F(T.dw,ws,T.disp);if(x.measureText(wm).width<=900)break;ws-=6}while(ws>60);
+    x.fillStyle=T.acc;x.shadowColor='rgba('+T.rgb+',.5)';x.shadowOffsetX=8;x.shadowOffsetY=8;
+    x.fillText(wm,W/2,300+ws*0.9);x.shadowOffsetX=0;x.shadowOffsetY=0;x.shadowColor='transparent';
+    var s0=parse(state.start),s1=new Date(s0.getTime());s1.setDate(s1.getDate()+99);
+    var f=function(d){return d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+    x.fillStyle=T.mut;x.font=F(400,26,T.mono);sp(x,'3px');
+    x.fillText((f(s0)+'  –  '+f(s1)).toUpperCase(),W/2,300+ws*0.9+64);
+
+    if(hasPh){
+      var n=pdays.length,cols=n<=2?n:(n<=6?3:4),rows=Math.ceil(n/cols),G=12;
+      var tile=Math.min(Math.floor((916-(cols-1)*G)/cols),Math.floor((624-(rows-1)*G)/rows));
+      var by=580+Math.floor((624-(rows*tile+(rows-1)*G))/2);
+      for(var r=0;r<rows;r++){
+        var inRow=Math.min(cols,n-r*cols),rx=Math.floor((W-(inRow*tile+(inRow-1)*G))/2);
+        for(var k=0;k<inRow;k++){
+          var idx=r*cols+k,px=rx+k*(tile+G),py=by+r*(tile+G),im=imgs[idx],last=idx===n-1;
+          x.fillStyle=T.line;x.fillRect(px,py,tile,tile);
+          if(im){var sq=Math.min(im.width,im.height);x.drawImage(im,(im.width-sq)/2,(im.height-sq)/2,sq,sq,px,py,tile,tile)}
+          x.lineWidth=last?6:2;x.strokeStyle=last?T.acc:T.line;x.strokeRect(px+x.lineWidth/2,py+x.lineWidth/2,tile-x.lineWidth,tile-x.lineWidth);
+          var lab='DAY '+pdays[idx];sp(x,'0px');x.font=F(500,20,T.mono);
+          var lw=x.measureText(lab).width;x.fillStyle=T.bg;x.fillRect(px+8,py+tile-40,lw+18,30);
+          x.fillStyle=T.ink;x.textAlign='left';x.fillText(lab,px+17,py+tile-19);x.textAlign='center';
+        }
+      }
+      var cols4=[[S.pct+'%','COMPLETE'],[S.full,'PERFECT DAYS'],[S.best+'d','BEST STREAK'],[Math.round(S.min/60)+'h','TIME SPENT']],colw=916/4;
+      for(i=0;i<4;i++){
+        var cx=(W-916)/2+colw*i+colw/2;
+        x.fillStyle=T.ink;sp(x,'0px');x.font=F(500,50,T.mono);x.fillText(String(cols4[i][0]),cx,1286);
+        x.fillStyle=T.mut;x.font=F(400,15,T.mono);sp(x,'2px');x.fillText(cols4[i][1],cx,1312);
+      }
+      x.strokeStyle=T.acc;x.lineWidth=2;x.beginPath();x.moveTo(82+40,1340);x.lineTo(W-82-40,1340);x.stroke();
+      x.textAlign='left';x.fillStyle=T.acc;x.font=F(400,22,T.mono);sp(x,'5px');
+      x.fillText('> THE ROUTINE I BUILT',122,1378);
+      for(i=0;i<7;i++){
+        var y=1425+i*40,row=S.perTask[i];
+        x.fillStyle=T.ink;sp(x,'0px');x.font=F(400,25,T.mono);x.fillText(trunc(x,row.name,480),122,y);
+        x.fillStyle='rgba('+T.rgb+',.22)';x.fillRect(640,y-14,200,8);
+        if(row.pct>0){x.fillStyle=T.fill;x.fillRect(640,y-14,2*row.pct,8)}
+        x.textAlign='right';x.fillStyle=T.ink;x.fillText(row.pct+'%',W-122,y);x.textAlign='left';
+      }
+      x.textAlign='center';x.fillStyle=T.mut;x.font=F(400,20,T.mono);sp(x,'5px');
+      x.fillText('#UNSNOOZED',W/2,1705);
+    }else{
+      sp(x,'0px');
+      var ps=250,pt=S.pct+'%';
+      do{x.font=F(T.dw,ps,T.disp);if(x.measureText(pt).width<=620)break;ps-=6}while(ps>60);
+      x.fillStyle=T.ink;x.shadowColor='rgba('+T.rgb+',.5)';x.shadowOffsetX=6;x.shadowOffsetY=6;
+      x.fillText(pt,W/2,870);x.shadowOffsetX=0;x.shadowOffsetY=0;x.shadowColor='transparent';
+      x.fillStyle=T.mut;x.font=F(400,24,T.mono);sp(x,'8px');
+      x.fillText('COMPLETE',W/2,920);
+      var segs=24,segW=30,gap=8,bx=(W-(segs*(segW+gap)-gap))/2,fl=Math.round(segs*S.pct/100);
+      for(i=0;i<segs;i++){x.fillStyle=i<fl?T.fill:'rgba('+T.rgb+',.22)';x.fillRect(bx+i*(segW+gap),950,segW,38)}
+      var cols=[[S.full,'DAYS FULLY DONE'],[S.best+'d','BEST STREAK'],[Math.round(S.min/60)+'h','TIME SPENT']];
+      for(i=0;i<3;i++){
+        var px2=W/2+(i-1)*330;
+        x.fillStyle=T.ink;sp(x,'0px');x.font=F(400,64,T.mono);x.fillText(String(cols[i][0]),px2,1120);
+        x.fillStyle=T.mut;x.font=F(400,20,T.mono);sp(x,'3px');x.fillText(cols[i][1],px2,1160);
+      }
+      x.strokeStyle='rgba('+T.rgb+',.3)';x.lineWidth=2;x.beginPath();x.moveTo(90,1215);x.lineTo(W-90,1215);x.stroke();
+      x.textAlign='left';x.fillStyle=T.acc;x.font=F(400,24,T.mono);sp(x,'6px');
+      x.fillText('> THE ROUTINE I BUILT',90,1275);
+      for(i=0;i<7;i++){
+        var y2=1342+i*62,row2=S.perTask[i];
+        x.fillStyle=T.ink;sp(x,'0px');x.font=F(400,32,T.mono);x.fillText(trunc(x,row2.name,500),90,y2);
+        x.fillStyle='rgba('+T.rgb+',.22)';x.fillRect(640,y2-16,260,10);
+        if(row2.pct>0){x.fillStyle=T.fill;x.fillRect(640,y2-16,260*row2.pct/100,10)}
+        x.textAlign='right';x.fillStyle=T.ink;x.font=F(400,28,T.mono);x.fillText(row2.pct+'%',W-90,y2);x.textAlign='left';
+      }
+      x.textAlign='center';x.fillStyle=T.mut;x.font=F(400,22,T.mono);sp(x,'5px');
+      x.fillText('#UNSNOOZED',W/2,1700);
+    }
+
+    lastCaption='100 days of Unsnoozed.\n'+S.pct+'% of my daily tasks done, '+S.full+' perfect days, best streak '+S.best+' days.'+(S.min?' Time spent: '+fmt(S.min)+'.':'')+'\n\nThe routine I built:\n'
+      +S.perTask.map(function(r){return '- '+r.name+' ('+r.pct+'%)'}).join('\n')+'\n\n#Unsnoozed';
+    return new Promise(function(res){c.toBlob(function(b){lastBlob=b;res(c.toDataURL('image/png'))},'image/png')});
+  }
+
+  $('mkStory').onclick=async function(){
+    var b=$('mkStory');b.disabled=true;
+    try{
+      $('storyImg').src=await drawStory();
+      $('storyOut').hidden=false;
+      $('storyHelp').textContent=dl
+        ?'Save the image, then open Instagram, tap + and choose Story, and pick it from your photos. This page cannot post for you.'
+        :'Press and hold the image to save it, or take a screenshot. Then open Instagram, tap + and choose Story.';
+      updateStory();
+    }catch(e){$('storyNote').textContent='Could not create the image. Try again.'}
+    b.disabled=false;
+  };
+  $('saveStory').onclick=async function(){
+    if(!dl||!lastBlob)return;
+    try{await dl.save({filename:'unsnoozed-story.png',data:lastBlob});$('storyHelp').textContent='Saved. Open Instagram, tap + and choose Story to post it.'}
+    catch(e){$('storyHelp').textContent=(e&&e.code==='declined')?'Save cancelled.':'Saving is not available here. Press and hold the image to save it, or take a screenshot.'}
+  };
+  $('copyCap').onclick=async function(){
+    var el=$('copyCap');
+    try{await navigator.clipboard.writeText(lastCaption);el.textContent='COPIED'}catch(e){el.textContent='COPY NOT ALLOWED'}
+    setTimeout(function(){el.textContent='COPY CAPTION'},2000);
+  };
+
+  /* ---------- About dialog ---------- */
+  function openAbout(){$('aboutOv').hidden=false;$('aboutClose').focus()}
+  function closeAbout(){$('aboutOv').hidden=true;$('infoBtn').focus()}
+  $('infoBtn').onclick=openAbout;
+  $('aboutClose').onclick=closeAbout;
+  $('aboutOv').addEventListener('click',function(e){if(e.target===$('aboutOv'))closeAbout()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('aboutOv').hidden)closeAbout()});
+
+  renderEdit();applyView();render();checkSetup();
+})();
+</script>
+</body>
+</html>
