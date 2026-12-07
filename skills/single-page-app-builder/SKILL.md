@@ -10,7 +10,7 @@ Build small personal apps and games as one self-contained HTML file, shaped to o
 1. **An interview** that fills in a profile the first time it is used.
 2. **A build process** that applies that profile to every app after that.
 
-Ready-made apps built this way live in the same repository: ODI Super Series (the root of the site) and Unsnoozed (`/unsnoozed/`). `examples/example-profile.md` shows a filled-in profile.
+Ready-made apps built this way live in the same repository: ODI Super Series (`/odi-super-series/`) and Unsnoozed (`/unsnoozed/`). `examples/example-profile.md` shows a filled-in profile.
 
 ## Step 0: Check for a profile
 
