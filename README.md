@@ -7,6 +7,13 @@ Small, personal apps and games, each a single self-contained HTML file, built wi
 | **ODI Super Series** | Auction 90 cricket greats and play a full league and Final with up to 6 managers (ODI, Test, T20) | [`/odi-super-series/`](odi-super-series/) |
 | **Unsnoozed** | A 100-day routine rebuild: daily tasks, notes, time, photos and an Instagram story | [`/unsnoozed/`](unsnoozed/) |
 
+<p>
+<a href="odi-super-series/"><img src="odi-super-series/previews/banner.png" width="49%" alt="ODI Super Series preview"></a>
+<a href="unsnoozed/"><img src="unsnoozed/previews/banner.png" width="49%" alt="Unsnoozed preview"></a>
+</p>
+
+Live: [ODI Super Series](https://sparshkhurana3.github.io/one-file-apps/odi-super-series/) · [Unsnoozed](https://sparshkhurana3.github.io/one-file-apps/unsnoozed/)
+
 ## The skill behind them
 
 [`skills/single-page-app-builder`](skills/single-page-app-builder/SKILL.md) is a Claude skill for making apps like these, fitted to you.
@@ -24,8 +31,8 @@ Describe the app you want, react to the previews, and ask for one `index.html` p
 ## Layout
 
 ```
-odi-super-series/   the cricket game (index.html, PWA files, tests)
-unsnoozed/          the 100-day routine tracker
+odi-super-series/   the cricket game (index.html, PWA files, tests, previews)
+unsnoozed/          the 100-day routine tracker (index.html, previews)
 skills/             the single-page-app-builder skill
 index.html          a small landing page linking to each app
 ```

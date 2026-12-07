@@ -2,6 +2,13 @@
 
 A browser game for up to 6 managers. Auction ninety cricket greats, build your side and play a full league and Final.
 
+![ODI Super Series](previews/banner.png)
+
+<p>
+<img src="previews/home.png" width="260" alt="Home screen: host, join or play on one device">
+<img src="previews/auction.png" width="260" alt="Auction: a player card with ratings and the bid">
+</p>
+
 - **Formats:** ODI (50 overs), Test (5 days, declarations, follow-on, draws) and T20 (12-player squads with an impact player).
 - **Players:** up to 6 real managers online through a room code, plus optional CPU teams to fill the remaining spots (or none).
 - **Devices:** works on phones, tablets and computers. It is one static page with no server of its own.
