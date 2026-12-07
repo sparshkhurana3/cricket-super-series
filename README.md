@@ -1,4 +1,23 @@
-# Cricket Super Series
+# One File Apps
+
+Small, personal apps and games, each a single self-contained HTML file, built with AI. No app store, no sign-up, no server. They run in any browser and keep data on your device.
+
+| App | What it is | Open it |
+|---|---|---|
+| **ODI Super Series** | Auction 90 cricket greats and play a full league and Final with up to 6 managers (ODI, Test, T20) | the root of this site |
+| **Unsnoozed** | A 100-day routine rebuild: daily tasks, notes, time, photos and an Instagram story | [`/unsnoozed/`](unsnoozed/) |
+
+## The skill behind them
+
+[`skills/single-page-app-builder`](skills/single-page-app-builder/SKILL.md) is a Claude skill that records style preferences, design themes, UX patterns and build steps, so each new app starts from your taste instead of a blank page. Both apps above were built this way. Copy it, edit the preferences to match you, and add it as a skill.
+
+## Make your own
+
+Describe the app you want, react to the previews, and ask for one `index.html` per folder with a short README. Add it here as a new folder.
+
+---
+
+## ODI Super Series (the app at the root)
 
 A browser game for up to 6 managers. Auction ninety cricket greats, build your side and play a full league and Final.
 
