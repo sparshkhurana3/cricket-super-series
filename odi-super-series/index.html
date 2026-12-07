@@ -127,6 +127,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
   <div class="t" id="ttl">ODI Super Series</div>
   <div class="steps" id="steps"></div>
   <span class="chip" id="net" hidden></span>
+  <button id="instBtn" hidden>Install</button>
   <button data-a="reset" id="resetBtn">Reset</button>
 </header>
 <main class="wrap" id="app"></main>
@@ -1208,6 +1209,16 @@ if(S.pending&&S.pending.R&&!S.pending.R.log)S.pending=null;
 prep();
 render();
 }
+</script>
+<script>
+(function(){var d=null,b=document.getElementById('instBtn'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function sa(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function show(){b.hidden=sa()||!(d||ios)}
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();d=e;show()});
+addEventListener('appinstalled',function(){d=null;show()});
+b.addEventListener('click',function(){if(d){var e=d;d=null;e.prompt();(e.userChoice||Promise.resolve()).then(show);return}
+var t=document.getElementById('toast');t.textContent='To install: open in Safari, tap Share, then Add to Home Screen.';t.hidden=false;clearTimeout(t._h);t._h=setTimeout(function(){t.hidden=true},7000)});
+show()})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>

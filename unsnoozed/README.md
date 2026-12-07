@@ -25,11 +25,15 @@ You start with 4 daily tasks. One more joins on day 26, day 51 and day 76, so by
 
 ## Use it
 
-Open `index.html` in any modern browser. To host it, enable GitHub Pages for this repository and open `/unsnoozed/`.
+- **Online:** https://sparshkhurana3.github.io/one-file-apps/unsnoozed/
+- **Install:** tap **Install the app** under the title, or use **Add to Home Screen**. On iPhone, open it in Safari, tap Share, then **Add to Home Screen**. It gets its own icon and works offline.
+- **Download:** save [`index.html`](index.html) and open it in any browser. No internet needed.
 
 ## Your data
 
 Everything stays in your browser (local storage and IndexedDB). Nothing is uploaded anywhere. Clearing your browser data deletes it, so use **Export backup** now and then. Backups can be restored on any device from the setup screen or the Backup panel.
+
+The website, the installed app and a downloaded file each keep their own copy of your progress. Use Export backup and Import backup to move between them.
 
 ## Built with
 

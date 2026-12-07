@@ -21,16 +21,22 @@ main{max-width:720px;margin:0 auto;padding:40px 20px 56px}
 .k{color:var(--acc2);font-size:13px;letter-spacing:.18em;text-transform:uppercase}
 h1{margin:6px 0 4px;font:72px/1 'VT323',ui-monospace,monospace;color:var(--acc);text-transform:uppercase;text-shadow:3px 3px 0 rgba(245,166,35,.3)}
 .sub{color:var(--mut);margin:0 0 28px}
-.app{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);box-shadow:6px 6px 0 rgba(245,166,35,.25);padding:20px;margin:0 0 18px;transition:transform .15s}
-.app:hover,.app:focus-visible{transform:translate(-2px,-2px);outline:2px solid var(--acc);outline-offset:2px}
+.app{display:block;color:inherit;background:var(--panel);border:1px solid var(--line);box-shadow:6px 6px 0 rgba(245,166,35,.25);padding:20px;margin:0 0 18px;transition:transform .15s}
+.app>a.im{display:block}
+.app>a.im:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app img{display:block;width:100%;height:auto;border:1px solid var(--line);margin:0 0 14px}
 .app h2{margin:0 0 6px;font:36px/1 'VT323',ui-monospace,monospace;color:var(--acc);text-transform:uppercase}
 .app p{margin:0 0 12px;color:var(--ink)}
-.go{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.b{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;letter-spacing:.1em;text-transform:uppercase;background:transparent}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fffaea;font-weight:600}
+.b:hover,.b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.how{background:var(--panel);border:1px solid var(--line);padding:16px 18px;font-size:14px}
+.how p{margin:0 0 8px}.how p:last-child{margin:0}
 h3{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);margin:36px 0 10px}
 h3::before{content:'> ';color:var(--acc2)}
 a.t{color:var(--acc)}
-@media (prefers-reduced-motion:reduce){.app{transition:none}}
+
 </style>
 </head>
 <body>
@@ -39,19 +45,32 @@ a.t{color:var(--acc)}
 <h1>One File Apps</h1>
 <p class="sub">Small apps and games, each one HTML file, built with AI. No sign-up, no server. Your data stays on your device.</p>
 
-<a class="app" href="odi-super-series/">
-<img src="odi-super-series/previews/banner.png" width="1200" height="627" alt="ODI Super Series: home and auction screens" loading="lazy">
+<div class="app">
+<a class="im" href="odi-super-series/" tabindex="-1" aria-hidden="true"><img src="odi-super-series/previews/banner.png" width="1200" height="627" alt="ODI Super Series: home and auction screens" loading="lazy"></a>
 <h2>ODI Super Series</h2>
 <p>Auction 90 cricket greats, build your XI and play a full league and Final with up to 6 friends. ODI, Test or T20.</p>
-<span class="go">Play &rarr;</span>
-</a>
+<div class="acts">
+<a class="b p" href="odi-super-series/">Play &rarr;</a>
+<a class="b" href="odi-super-series/index.html" download="ODI-Super-Series.html">&darr; Download file</a>
+</div>
+</div>
 
-<a class="app" href="unsnoozed/">
-<img src="unsnoozed/previews/banner.png" width="1200" height="627" alt="Unsnoozed: app screen and Instagram story" loading="lazy">
+<div class="app">
+<a class="im" href="unsnoozed/" tabindex="-1" aria-hidden="true"><img src="unsnoozed/previews/banner.png" width="1200" height="627" alt="Unsnoozed: app screen and Instagram story" loading="lazy"></a>
 <h2>Unsnoozed</h2>
 <p>A 100-day challenge to rebuild your routine, one task at a time. Notes, time, daily photos and an Instagram story at the end.</p>
-<span class="go">Open &rarr;</span>
-</a>
+<div class="acts">
+<a class="b p" href="unsnoozed/">Open &rarr;</a>
+<a class="b" href="unsnoozed/index.html" download="Unsnoozed.html">&darr; Download file</a>
+</div>
+</div>
+
+<h3>Install or download</h3>
+<div class="how">
+<p><b>Install (best on phones):</b> open an app and tap <b>Install</b>. On iPhone, open it in Safari, tap Share, then <b>Add to Home Screen</b>. It gets its own icon and works offline.</p>
+<p><b>Download:</b> keep the single <code>.html</code> file and open it in any browser without internet. Online rooms in ODI Super Series still need a connection.</p>
+<p>Your data stays in the browser where you use the app. To move Unsnoozed progress, use Export backup and Import backup.</p>
+</div>
 
 <h3>Make your own</h3>
 <p>Both were built with a Claude skill that interviews you about your style first, then builds apps to fit you. <a class="t" href="https://github.com/sparshkhurana3/one-file-apps/tree/main/skills/single-page-app-builder">Get the skill</a> &middot; <a class="t" href="https://github.com/sparshkhurana3/one-file-apps">Source on GitHub</a></p>
