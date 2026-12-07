@@ -9,7 +9,13 @@ Small, personal apps and games, each a single self-contained HTML file, built wi
 
 ## The skill behind them
 
-[`skills/single-page-app-builder`](skills/single-page-app-builder/SKILL.md) is a Claude skill that records style preferences, design themes, UX patterns and build steps, so each new app starts from your taste instead of a blank page. Both apps above were built this way. Copy it, edit the preferences to match you, and add it as a skill.
+[`skills/single-page-app-builder`](skills/single-page-app-builder/SKILL.md) is a Claude skill for making apps like these, fitted to you.
+
+- **First use:** it interviews you in a few short rounds about your devices, the look you like, how you like to work, your personality and what you want from games. It saves the answers as your profile.
+- **After that:** every app it builds follows your profile, so you don't start from a blank page.
+- **Files:** [`profile-template.md`](skills/single-page-app-builder/profile-template.md) is the blank profile, and [`examples/example-profile.md`](skills/single-page-app-builder/examples/example-profile.md) is the filled profile behind both apps above.
+
+To use it, download the `single-page-app-builder` folder and add it to Claude as a skill. Then ask for an app.
 
 ## Make your own
 
