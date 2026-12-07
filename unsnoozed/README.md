@@ -2,6 +2,13 @@
 
 A 100-day routine rebuild tracker in a single HTML file. No server, no sign-up, no install.
 
+![Unsnoozed](previews/banner.png)
+
+<p>
+<img src="previews/main.png" width="260" alt="Main screen: progress, day and tasks">
+<img src="previews/story.png" width="260" alt="Instagram story made at the end of the challenge">
+</p>
+
 You start with 4 daily tasks. One more joins on day 26, day 51 and day 76, so by day 76 you are keeping 7 habits.
 
 ## Features
