@@ -16,12 +16,14 @@ A browser game for up to 6 managers. Auction ninety cricket greats, build your s
 
 ## Play
 
-Open the hosted page, then choose one of:
+Open https://sparshkhurana3.github.io/one-file-apps/odi-super-series/, then choose one of:
 
 1. **Create room**: you get a 5-character code. Friends open the page, choose **Join a room** and type it (or open your invite link).
 2. **Play on this device**: pass the screen around.
 
-On a phone or in Chrome/Edge you can install it ("Add to Home Screen" / "Install") so it launches like an app.
+**Install:** tap **Install** in the top bar (Chrome, Edge, Android), or on iPhone open it in Safari, tap Share, then **Add to Home Screen**. It launches like an app and local games work offline.
+
+**Download:** save [`index.html`](index.html) and open it in any browser. Local games work without internet; online rooms need a connection.
 
 ## Run it yourself
 

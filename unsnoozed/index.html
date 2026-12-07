@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unsnoozed</title>
+<meta name="description" content="A 100-day challenge to rebuild your routine, one task at a time.">
+<meta name="theme-color" content="#ffe4a8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Unsnoozed">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=VT323&display=swap" rel="stylesheet">
@@ -138,6 +145,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .start{display:flex;align-items:center;gap:14px;margin:22px 0 18px}
 .start input{width:auto;font-size:.85rem}
 .toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.instbar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:12px;justify-content:center;background:var(--panel);border-color:var(--acc);color:var(--acc);font-weight:500}
+.instbar .ib2{color:var(--mut)}
 .infobtn{display:inline-flex;align-items:center;gap:8px;padding:6px 12px}
 .ii{display:inline-grid;place-items:center;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font:500 .7rem var(--mono);line-height:1}
 .ov{position:fixed;inset:0;z-index:60;background:rgba(43,29,5,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
@@ -166,6 +175,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
     </div>
     <h1>Unsnoozed</h1>
     <p class="sub">Rebuild your routine one task at a time.</p>
+    <button class="btn instbar" id="instBtn" hidden><span aria-hidden="true">&#8595;</span> INSTALL THE APP <span class="ib2">&middot; works offline</span></button>
   </header>
 
   <section class="panel" id="bkBanner" aria-label="Backup reminder" hidden>
@@ -249,6 +259,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 
 </div>
 
+<div class="ov" id="instOv" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="instTitle">
+    <div class="top">
+      <div><span class="label">Works offline</span><h2 id="instTitle">Install Unsnoozed</h2></div>
+      <button class="btn" id="instClose" aria-label="Close">CLOSE</button>
+    </div>
+    <div id="instSteps"></div>
+    <h4>Your data</h4>
+    <p>The installed app keeps its own copy of your progress on this device. If you already started in the browser, use Export backup here, then Import backup in the installed app.</p>
+  </div>
+</div>
+
 <div class="ov" id="aboutOv" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
     <div class="top">
@@ -262,6 +284,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <li>You start with 4 daily tasks. Another one joins on day 26, day 51 and day 76, so by day 76 you are keeping 7 habits.</li>
       <li>Each day, tick off what you did and log the minutes you spent on each task.</li>
       <li>Add a short note (up to 100 words) on what you did, so you can see your progress in your own words.</li>
+      <li>Install it from the INSTALL button (or Add to Home Screen) to open it like an app, even offline.</li>
       <li>Add one photo a day, from that day, using your camera or gallery. Photos stay on this device, so export a backup from the Backup panel to keep them safe or to move to another device.</li>
       <li>Need to do more? Add up to 3 extra tasks a day. They count toward your time but not your streak.</li>
       <li>You name your 7 tasks and pick a start date once, in the setup step before the challenge begins.</li>
@@ -881,6 +904,26 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
   $('aboutClose').onclick=closeAbout;
   $('aboutOv').addEventListener('click',function(e){if(e.target===$('aboutOv'))closeAbout()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('aboutOv').hidden)closeAbout()});
+
+  /* ---------- Install ---------- */
+  var deferredInstall=null,isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+  function showInst(){$('instBtn').hidden=standalone()||!(deferredInstall||isIOS)}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstall=e;showInst()});
+  window.addEventListener('appinstalled',function(){deferredInstall=null;showInst()});
+  function openInst(){
+    $('instSteps').innerHTML=isIOS
+      ?'<h4>On iPhone or iPad</h4><ol><li>Open this page in Safari.</li><li>Tap the Share button (the square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>'
+      :'<h4>On this device</h4><p>Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
+    $('instOv').hidden=false;$('instClose').focus()}
+  $('instBtn').onclick=function(){
+    if(deferredInstall){var ev=deferredInstall;deferredInstall=null;ev.prompt();(ev.userChoice||Promise.resolve()).then(showInst);return}
+    openInst()};
+  $('instClose').onclick=function(){$('instOv').hidden=true;$('instBtn').focus()};
+  $('instOv').addEventListener('click',function(e){if(e.target===$('instOv')){$('instOv').hidden=true}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('instOv').hidden)$('instOv').hidden=true});
+  showInst();
+  if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 
   renderEdit();applyView();render();checkSetup();
 })();

@@ -14,6 +14,8 @@ Small, personal apps and games, each a single self-contained HTML file, built wi
 
 Live: [ODI Super Series](https://sparshkhurana3.github.io/one-file-apps/odi-super-series/) · [Unsnoozed](https://sparshkhurana3.github.io/one-file-apps/unsnoozed/)
 
+Each app can be **installed** (it gets its own icon and works offline) or **downloaded** as one `.html` file. The landing page has both options.
+
 ## The skill behind them
 
 [`skills/single-page-app-builder`](skills/single-page-app-builder/SKILL.md) is a Claude skill for making apps like these, fitted to you.
@@ -32,9 +34,9 @@ Describe the app you want, react to the previews, and ask for one `index.html` p
 
 ```
 odi-super-series/   the cricket game (index.html, PWA files, tests, previews)
-unsnoozed/          the 100-day routine tracker (index.html, previews)
+unsnoozed/          the 100-day routine tracker (index.html, install files, previews)
 skills/             the single-page-app-builder skill
-index.html          a small landing page linking to each app
+index.html          landing page: open, install or download each app
 ```
 
 Each app folder has its own README.
